@@ -1,7 +1,8 @@
 # AGENTS.md
 
 Instructions for **any AI coding agent** (Claude Code, Antigravity/Gemini, Cursor, Codex, Copilot …) and a quick orientation for human contributors.
-This is the single source of truth. Tool-specific files (`CLAUDE.md`, `.agent/rules/`) only point here.
+This is the single source of truth for this repo. Tool-specific files (`CLAUDE.md`, `.agent/rules/`) only point here.
+The general rules in `~/jarvis/global/AGENTS.md` also apply; this file wins inside this repo.
 
 ## What this project is
 
@@ -13,6 +14,7 @@ Launch campuses: UIUC, UMass Amherst, UC Santa Cruz, UT Austin, Claremont McKenn
 1. Read `LESSONS.md`. It holds past mistakes and insights; don't repeat them.
 2. Check `docs/PLAN.md` to see which phase the task belongs to. Don't build Phase 3 features during Phase 1.
 3. If a matching skill exists in `.claude/skills/` (add-deal, add-adapter, add-region, capture-lesson), follow its steps. Other tools can read those SKILL.md files as plain instructions.
+4. Delegate to the subagents in `.claude/agents/` to save tokens: `deal-researcher` (Haiku) finds and drafts deals for a city or brand, `data-validator` (Haiku) checks YAML in `data/` against schema and policy, `adapter-builder` (Sonnet) implements a new source adapter with tests, and `pr-reviewer` (Sonnet) reviews a diff against these rules before merge.
 
 ## Non-negotiable rules
 
@@ -23,7 +25,7 @@ Launch campuses: UIUC, UMass Amherst, UC Santa Cruz, UT Austin, Claremont McKenn
 3. **Privacy first.** User profiles, subscriptions and location stay on the user's device. No telemetry. Hosted code (Worker, web) must stay stateless: no accounts, no logging of tool arguments. `packages/core` must stay browser-safe (no `node:` imports outside `node.ts`/`load.ts`). Never commit secrets; use `.env` (gitignored) and keep `.env.example` up to date.
 4. **Trust over coverage.** Every price or deal shown must include its source and `verified_at` date. Never invent deals, prices or fees, and never put plausible-looking fake data in `data/`. Test fixtures go in `**/__fixtures__/` and are clearly fake (e.g. "Example Pizza").
 5. **Attribution.** OpenStreetMap data must show "© OpenStreetMap contributors" (ODbL). Respect the Overpass/Nominatim usage policies: cache results, rate-limit, and send a generic User-Agent with no personal info.
-6. **Regions are data, not code.** Adding a city or country should only mean adding files under `data/` and `regions/`, with no changes in `core`. If you have to change code to add a region, fix the abstraction instead.
+6. **Regions are data, not code.** Adding a city or country should only mean adding files under `data/`, with no changes in `core`. If you have to change code to add a region, fix the abstraction instead.
 7. **Money is integers.** Store amounts in minor units (cents/fils) with an ISO 4217 currency code. Never use floats for money.
 8. **Credit everything.** Each new dependency, data source, or adapted doc goes into `THIRD_PARTY_NOTICES.md` in the same PR. Licenses must be AGPL-3.0 compatible (`npm run licenses:check`). Code is AGPL-3.0-or-later, `data/` is CC BY-SA 4.0, and commits need DCO sign-off (`git commit -s`).
 9. **Clean sources only.** A `source_url` must be a public page with no email tracking or personal query parameters (the validator enforces this). Record facts in your own words. Never copy marketing text, logos, or images.
@@ -45,7 +47,7 @@ data/<CC>/<REGION>/         region.yaml (cities + campuses), deals/*.yaml
 data/<CC>/<REGION>/places/  community menu prices + student ratings per restaurant (keyed by OSM id)
 data/<CC>/_national/        deals/*.yaml (region "*"), platforms/*.yaml (fees + memberships)
 public/osm/                 weekly OpenStreetMap snapshots per campus (ODbL, separate license!)
-archive/                    expired deals (moved by the nightly workflow)
+archive/                    expired deals (created and filled by the nightly expire-deals workflow)
 public/                     PWA assets + generated data.json (served by web app and Pages)
 scripts/                    validate-data, build-data, expire-deals, check-licenses, build-mcp, issue-to-deal (bot)
 ```
@@ -88,11 +90,11 @@ npm run snapshot:osm   # refresh public/osm snapshots (needs Overpass to be up)
 - [ ] Docs updated (README / CONTRIBUTING / this file) if behaviour or commands changed
 - [ ] If you hit a non-obvious problem or got corrected, you added a `LESSONS.md` entry (see `.claude/skills/capture-lesson`)
 
-## Self-improvement loop
+## Lessons
 
-- **Learn:** after any task where something surprised you, failed, or the human corrected you, append an entry to `LESSONS.md`.
-- **Promote:** when the same lesson shows up 2+ times, or it's clearly a rule, propose moving it into this file in the same PR and mark the lesson `promoted`.
-- **Prune:** if a rule here becomes obsolete, remove it in a PR that explains why. Keep this file short; agents follow short files better.
+This repo's lesson file is `LESSONS.md`, written through `.claude/skills/capture-lesson`. The feedback and budget rules
+in `~/jarvis/global/AGENTS.md` apply. Here, a lesson seen twice, or one that is clearly a rule, moves into the rules
+above in the same PR and is marked `promoted`, and an obsolete rule is removed in a PR that says why.
 
 ## When unsure
 
